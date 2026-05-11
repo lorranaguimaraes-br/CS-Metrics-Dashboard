@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS Metrics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#0A0A0A;--c2:#1A1A2E;--c3:#16213E;--c4:#0F3460;
+  --acc:#E94560;--acc2:#533483;--acc3:#00B4D8;
+  --gr:#10B981;--am:#F59E0B;--re:#EF4444;
+  --txt:#F8F9FA;--txt2:#A8B2D8;--txt3:#64748B;
+  --card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--c1);color:var(--txt);min-height:100vh}
+.app{max-width:960px;margin:0 auto;padding:0 0 4rem}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,var(--c2) 0%,var(--c3) 50%,var(--c4) 100%);padding:2.5rem 2.5rem 2rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50%;right:-10%;width:500px;height:500px;background:radial-gradient(circle,rgba(233,69,96,0.18) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-30%;left:-5%;width:300px;height:300px;background:radial-gradient(circle,rgba(0,180,216,0.10) 0%,transparent 70%);pointer-events:none}
+.hero-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--acc);font-weight:500;margin-bottom:0.5rem}
+.hero-title{font-size:30px;font-weight:600;color:var(--txt);margin-bottom:0.35rem;position:relative;z-index:1}
+.hero-sub{font-size:14px;color:var(--txt2);position:relative;z-index:1}
+.hero-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:1.2rem;position:relative;z-index:1}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);color:var(--txt2);background:rgba(255,255,255,0.05)}
+
+/* TABS */
+.tabs{display:flex;background:rgba(0,0,0,0.4);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:0.9rem 1.5rem;font-size:13px;font-weight:500;color:var(--txt3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.2s;font-family:var(--font);background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);background:rgba(233,69,96,0.05)}
+.tab:hover:not(.active){color:var(--txt2);background:rgba(255,255,255,0.02)}
+
+/* PANELS */
+.panel{display:none;padding:2rem 2.5rem;animation:fadeIn 0.2s ease}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* FORM ELEMENTS */
+.section-title{font-size:11px;font-weight:500;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem}
+.field{display:flex;flex-direction:column;gap:0.35rem}
+.field label{font-size:12px;color:var(--txt2);font-weight:500}
+.field input{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.75rem;color:var(--txt);font-family:var(--mono);font-size:13px;outline:none;transition:border 0.2s;width:100%}
+.field input:focus{border-color:var(--acc3);background:rgba(0,180,216,0.06)}
+.field small{font-size:11px;color:var(--txt3)}
+
+/* MONTH TABLE */
+.month-scroll{overflow-x:auto;margin-bottom:1.5rem}
+.month-table{width:100%;border-collapse:separate;border-spacing:0 4px;min-width:640px}
+.month-table thead th{font-size:10px;color:var(--txt3);text-align:center;padding:0 6px 8px;letter-spacing:0.5px;text-transform:uppercase;white-space:nowrap}
+.month-table thead th:first-child{text-align:left}
+.month-table tbody tr td:first-child{font-size:12px;color:var(--txt2);font-weight:500;font-family:var(--mono);padding:0 8px 0 0}
+.month-table tbody tr td input{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:5px;padding:0.42rem 0.4rem;color:var(--txt);font-family:var(--mono);font-size:12px;outline:none;text-align:center;transition:border 0.2s;width:100%;min-width:80px}
+.month-table tbody tr td input:focus{border-color:var(--acc3);background:rgba(0,180,216,0.05)}
+.month-table tbody tr td{padding:2px 4px}
+
+/* BUTTONS */
+.btn-primary{background:var(--acc);color:white;border:none;padding:0.7rem 1.75rem;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all 0.2s;letter-spacing:0.3px}
+.btn-primary:hover{background:#d63d54;transform:translateY(-1px);box-shadow:0 4px 20px rgba(233,69,96,0.3)}
+.btn-secondary{background:transparent;color:var(--txt2);border:1px solid var(--border);padding:0.65rem 1.25rem;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-secondary:hover{border-color:var(--txt3);color:var(--txt);background:rgba(255,255,255,0.03)}
+.btn-success{background:var(--gr);color:white;border:none;padding:0.7rem 1.75rem;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-success:hover{background:#059669;transform:translateY(-1px)}
+.btn-outline-green{background:transparent;color:var(--gr);border:1px solid rgba(16,185,129,0.3);padding:0.65rem 1.25rem;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-outline-green:hover{background:rgba(16,185,129,0.08)}
+.btn-row{display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1.5rem}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.75rem}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.25rem;position:relative;overflow:hidden;transition:border 0.2s}
+.kpi-card:hover{border-color:rgba(255,255,255,0.15)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:10px 10px 0 0}
+.kpi-card.c-green::before{background:var(--gr)}
+.kpi-card.c-red::before{background:var(--re)}
+.kpi-card.c-blue::before{background:var(--acc3)}
+.kpi-card.c-amber::before{background:var(--am)}
+.kpi-card.c-purple::before{background:var(--acc2)}
+.kpi-label{font-size:11px;color:var(--txt3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:0.5rem}
+.kpi-value{font-size:30px;font-weight:600;font-family:var(--mono);color:var(--txt);line-height:1}
+.kpi-sub{font-size:11px;color:var(--txt3);margin-top:0.35rem}
+.kpi-trend{font-size:12px;font-weight:500;margin-top:0.5rem}
+.kpi-trend.up{color:var(--gr)}
+.kpi-trend.down{color:var(--re)}
+.kpi-trend.neutral{color:var(--txt3)}
+
+/* CHART CARDS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.25rem}
+.chart-card.full{grid-column:1/-1}
+.chart-title{font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:1rem;letter-spacing:0.3px}
+.chart-wrap{position:relative}
+
+/* ALERTS */
+.alert{padding:0.8rem 1.1rem;border-radius:7px;font-size:13px;margin-bottom:1.25rem;line-height:1.5}
+.alert.info{background:rgba(0,180,216,0.08);border:1px solid rgba(0,180,216,0.2);color:#7ee8fa}
+.alert.warn{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#fbbf24}
+.alert.success{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);color:#34d399}
+.alert.danger{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#f87171}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;font-family:var(--mono)}
+.badge.green{background:rgba(16,185,129,0.15);color:#34d399}
+.badge.red{background:rgba(239,68,68,0.15);color:#f87171}
+.badge.amber{background:rgba(245,158,11,0.15);color:#fbbf24}
+.badge.blue{background:rgba(0,180,216,0.15);color:#7ee8fa}
+
+/* HISTORY TABLE */
+.history-wrap{overflow-x:auto;margin-top:1rem}
+.history-table{width:100%;border-collapse:collapse;font-size:12px;min-width:700px}
+.history-table thead th{font-size:10px;color:var(--txt3);padding:8px 10px;text-align:center;letter-spacing:0.5px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap}
+.history-table thead th:first-child{text-align:left}
+.history-table tbody td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:center;color:var(--txt2);font-family:var(--mono)}
+.history-table tbody td:first-child{color:var(--txt);font-weight:500;text-align:left}
+.history-table tbody tr:hover td{background:rgba(255,255,255,0.02)}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:1.75rem 0}
+.tip{font-size:11px;color:var(--txt3);margin-top:0.5rem;font-style:italic;line-height:1.5}
+
+/* EXPORT CARD */
+.export-option{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.export-option-info h3{font-size:15px;font-weight:500;margin-bottom:0.25rem}
+.export-option-info p{font-size:12px;color:var(--txt3);line-height:1.5}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  .hero{padding:1.75rem 1.25rem 1.5rem}
+  .panel{padding:1.5rem 1.25rem}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .chart-grid{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .export-option{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:420px){
+  .kpi-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Customer Success Analytics</div>
+    <div class="hero-title">CS Metrics Dashboard</div>
+    <div class="hero-sub">Insira seus dados mensais e acompanhe todas as métricas em tempo real</div>
+    <div class="hero-pills">
+      <span class="pill">Churn Rate</span>
+      <span class="pill">NRR</span>
+      <span class="pill">LTV</span>
+      <span class="pill">NPS</span>
+      <span class="pill">Health Score</span>
+      <span class="pill">Adoção</span>
+      <span class="pill">Expansão</span>
+      <span class="pill">ROI do Cliente</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('inputs')">📥 Inserir Dados</button>
+    <button class="tab" onclick="showTab('dashboard')">📊 Dashboard</button>
+    <button class="tab" onclick="showTab('charts')">📈 Gráficos</button>
+    <button class="tab" onclick="showTab('export')">⬇ Exportar</button>
+  </div>
+
+  <!-- ═══════════ TAB: INPUTS ═══════════ -->
+  <div id="tab-inputs" class="panel active">
+    <div class="alert info">
+      💡 Preencha os dados mês a mês. Os cálculos são automáticos ao clicar em <strong>Calcular</strong>. Seus dados são salvos automaticamente no navegador.
+    </div>
+
+    <div class="section-title">Configurações Gerais</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Ticket médio mensal (R$)</label>
+        <input type="number" id="avg_ticket" placeholder="500" min="0">
+        <small>MRR médio por cliente</small>
+      </div>
+      <div class="field">
+        <label>CAC — Custo de Aquisição (R$)</label>
+        <input type="number" id="cac" placeholder="1500" min="0">
+        <small>Custo para adquirir 1 cliente</small>
+      </div>
+      <div class="field">
+        <label>Total respondentes NPS</label>
+        <input type="number" id="nps_total" placeholder="100" min="1">
+        <small>Número total de respostas no período</small>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-title">Dados Mensais — Clientes & MRR</div>
+    <p class="tip">Preencha mês a mês. Deixe em branco os meses futuros.</p>
+    <br>
+
+    <div class="month-scroll">
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Mês</th>
+            <th>Clientes início</th>
+            <th>Clientes fim</th>
+            <th>MRR início (R$)</th>
+            <th>MRR expansão (R$)</th>
+            <th>MRR churn (R$)</th>
+          </tr>
+        </thead>
+        <tbody id="month-body"></tbody>
+      </table>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-title">NPS & Adoção do Produto — por Mês</div>
+    <div class="month-scroll">
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Mês</th>
+            <th>NPS Promotores</th>
+            <th>NPS Detratores</th>
+            <th>Usuários ativos</th>
+            <th>Total usuários</th>
+          </tr>
+        </thead>
+        <tbody id="nps-body"></tbody>
+      </table>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-title">Health Score — por Mês (0 a 100)</div>
+    <div class="grid4" id="health-grid"></div>
+
+    <div class="divider"></div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="calculate()">⚡ Calcular Todas as Métricas</button>
+      <button class="btn-secondary" onclick="saveData()">💾 Salvar dados</button>
+      <button class="btn-secondary" onclick="clearData()">🗑 Limpar tudo</button>
+    </div>
+    <p class="tip" style="margin-top:0.75rem">Os dados são salvos automaticamente no seu navegador (localStorage). Ao reabrir esta página, seus dados estarão aqui.</p>
+  </div>
+
+  <!-- ═══════════ TAB: DASHBOARD ═══════════ -->
+  <div id="tab-dashboard" class="panel">
+    <div id="dash-content">
+      <div class="alert warn">Preencha os dados na aba <strong>Inserir Dados</strong> e clique em <strong>Calcular</strong> para ver seu dashboard.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB: CHARTS ═══════════ -->
+  <div id="tab-charts" class="panel">
+    <div id="charts-content">
+      <div class="alert warn">Preencha os dados e calcule primeiro para ver os gráficos de evolução mensal.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB: EXPORT ═══════════ -->
+  <div id="tab-export" class="panel">
+    <div class="section-title">Exportar Análise</div>
+    <div class="alert info">Gere relatórios com todos os dados e dashboards calculados.</div>
+
+    <div class="export-option">
+      <div class="export-option-info">
+        <h3>📄 Relatório completo em HTML</h3>
+        <p>Arquivo standalone com todas as métricas, tabela histórica e indicadores de status.<br>Abre em qualquer navegador e pode ser impresso como PDF.</p>
+      </div>
+      <button class="btn-success" onclick="exportHTML()">⬇ Baixar HTML</button>
+    </div>
+
+    <div class="export-option">
+      <div class="export-option-info">
+        <h3>📊 Dados em CSV</h3>
+        <p>Planilha com o histórico completo de todas as métricas calculadas.<br>Compatível com Excel, Google Sheets e qualquer BI.</p>
+      </div>
+      <button class="btn-outline-green" onclick="exportCSV()">⬇ Baixar CSV</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MONTHS_SHORT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+let calcData = null;
+let chartInstances = {};
+
+// ── BUILD INPUT ROWS ──────────────────────────────────────────────────────────
+function buildInputs(){
+  // Month rows (clients + MRR)
+  const mb = document.getElementById('month-body');
+  mb.innerHTML = '';
+  MONTHS.forEach((m,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${MONTHS_SHORT[i]}</td>
+      <td><input type="number" id="cli_s_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="cli_e_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="mrr_s_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="mrr_x_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="mrr_c_${i}" placeholder="0" min="0" onchange="autoSave()"></td>`;
+    mb.appendChild(tr);
+  });
+
+  // NPS + adoption rows
+  const nb = document.getElementById('nps-body');
+  nb.innerHTML = '';
+  MONTHS.forEach((m,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${MONTHS_SHORT[i]}</td>
+      <td><input type="number" id="nps_p_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="nps_d_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="ua_${i}" placeholder="0" min="0" onchange="autoSave()"></td>
+      <td><input type="number" id="ut_${i}" placeholder="0" min="0" onchange="autoSave()"></td>`;
+    nb.appendChild(tr);
+  });
+
+  // Health score grid
+  const hg = document.getElementById('health-grid');
+  hg.innerHTML = '';
+  MONTHS.forEach((m,i)=>{
+    const d = document.createElement('div');
+    d.className = 'field';
+    d.innerHTML = `<label>${MONTHS_SHORT[i]}</label><input type="number" id="hs_${i}" placeholder="75" min="0" max="100" onchange="autoSave()">`;
+    hg.appendChild(d);
+  });
+
+  // General fields
+  ['avg_ticket','cac','nps_total'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('change', autoSave);
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function gv(id){ return parseFloat(document.getElementById(id)?.value) || 0; }
+function sv(id,v){ const el=document.getElementById(id); if(el) el.value=v; }
+
+// ── CALCULATE ─────────────────────────────────────────────────────────────────
+function calculate(){
+  const results = [];
+  const avgTicket = gv('avg_ticket') || 500;
+  const cac = gv('cac') || 1500;
+  const npsTotal = gv('nps_total') || 100;
+
+  for(let i=0;i<12;i++){
+    const cliS = gv(`cli_s_${i}`);
+    const cliE = gv(`cli_e_${i}`);
+    const mrrS = gv(`mrr_s_${i}`);
+    const mrrX = gv(`mrr_x_${i}`);
+    const mrrC = gv(`mrr_c_${i}`);
+    const npsP = gv(`nps_p_${i}`);
+    const npsD = gv(`nps_d_${i}`);
+    const ua   = gv(`ua_${i}`);
+    const ut   = gv(`ut_${i}`);
+    const hs   = gv(`hs_${i}`);
+
+    if(cliS===0 && cliE===0 && mrrS===0) continue;
+
+    const churnClients = Math.max(0, cliS - cliE);
+    const churnRate = cliS > 0 ? (churnClients/cliS)*100 : 0;
+    const retentionRate = 100 - churnRate;
+
+    const mrrE = mrrS + mrrX - mrrC;
+    const nrr = mrrS > 0 ? (mrrE/mrrS)*100 : 100;
+
+    const avgLifeMonths = churnRate > 0 ? 1/(churnRate/100) : 24;
+    const ltv = avgTicket * avgLifeMonths;
+    const ltvCac = cac > 0 ? ltv/cac : 0;
+
+    const nps = npsTotal > 0 ? ((npsP - npsD)/npsTotal)*100 : 0;
+    const adoption = ut > 0 ? (ua/ut)*100 : 0;
+    const expansion = mrrS > 0 ? (mrrX/mrrS)*100 : 0;
+    const roi = cac > 0 ? ((ltv - cac)/cac)*100 : 0;
+
+    results.push({
+      month: MONTHS[i],
+      monthShort: MONTHS_SHORT[i],
+      idx: i,
+      churnRate, retentionRate, nrr, ltv, ltvCac,
+      healthScore: hs, nps, adoption, expansion, roi,
+      mrrEnd: mrrE, mrrStart: mrrS, cliEnd: cliE
+    });
+  }
+
+  if(!results.length){
+    alert('Preencha pelo menos um mês de dados!');
+    return;
+  }
+
+  calcData = results;
+  renderDashboard(results);
+  renderCharts(results);
+  showTab('dashboard');
+  saveData();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard(results){
+  const last = results[results.length-1];
+  const prev = results.length > 1 ? results[results.length-2] : null;
+
+  const trend=(curr,p,hb=true)=>{
+    if(!p) return '';
+    const diff = parseFloat(curr) - parseFloat(p);
+    const cls = (diff>0)===hb ? 'up':'down';
+    const arrow = diff>0?'↑':'↓';
+    return `<div class="kpi-trend ${cls}">${arrow} ${Math.abs(diff).toFixed(1)} vs mês anterior</div>`;
+  };
+
+  const fmt=(n)=>parseFloat(n).toFixed(1);
+  const fmtInt=(n)=>parseInt(n).toLocaleString('pt-BR');
+
+  const churnColor = parseFloat(last.churnRate)<2?'c-green':parseFloat(last.churnRate)<5?'c-amber':'c-red';
+  const retColor   = parseFloat(last.retentionRate)>98?'c-green':'c-amber';
+  const nrrColor   = parseFloat(last.nrr)>110?'c-green':parseFloat(last.nrr)>100?'c-amber':'c-red';
+  const npsColor   = parseInt(last.nps)>50?'c-green':parseInt(last.nps)>0?'c-amber':'c-red';
+  const hsColor    = parseInt(last.healthScore)>75?'c-green':parseInt(last.healthScore)>50?'c-amber':'c-red';
+  const adoColor   = parseFloat(last.adoption)>70?'c-green':'c-amber';
+  const expColor   = parseFloat(last.expansion)>5?'c-green':'c-amber';
+
+  const kpis=[
+    {label:'Churn Rate',val:`${fmt(last.churnRate)}%`,sub:'meta: &lt; 2%',cls:churnColor,trend:trend(last.churnRate,prev?.churnRate,false)},
+    {label:'Retention Rate',val:`${fmt(last.retentionRate)}%`,sub:'meta: &gt; 98%',cls:retColor,trend:trend(last.retentionRate,prev?.retentionRate)},
+    {label:'NRR',val:`${fmt(last.nrr)}%`,sub:'meta: &gt; 110%',cls:nrrColor,trend:trend(last.nrr,prev?.nrr)},
+    {label:'LTV',val:`R$${fmtInt(last.ltv)}`,sub:`LTV/CAC: ${parseFloat(last.ltvCac).toFixed(1)}x`,cls:'c-blue',trend:''},
+    {label:'Health Score',val:parseInt(last.healthScore),sub:'0 a 100',cls:hsColor,trend:trend(last.healthScore,prev?.healthScore)},
+    {label:'NPS',val:parseInt(last.nps),sub:parseInt(last.nps)>50?'Excelente':parseInt(last.nps)>30?'Bom':'Atenção',cls:npsColor,trend:trend(last.nps,prev?.nps)},
+    {label:'Adoção',val:`${fmt(last.adoption)}%`,sub:'usuários ativos / total',cls:adoColor,trend:trend(last.adoption,prev?.adoption)},
+    {label:'Expansão',val:`${fmt(last.expansion)}%`,sub:'upsell + cross-sell',cls:expColor,trend:trend(last.expansion,prev?.expansion)},
+    {label:'ROI do Cliente',val:`${fmtInt(last.roi)}%`,sub:'(LTV − CAC) / CAC',cls:parseInt(last.roi)>200?'c-green':parseInt(last.roi)>100?'c-amber':'c-red',trend:''},
+  ];
+
+  let html=`<div class="section-title">Último período: ${last.month}</div>
+  <div class="kpi-grid">`;
+  kpis.forEach(k=>{
+    html+=`<div class="kpi-card ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      ${k.trend}
+    </div>`;
+  });
+  html+='</div>';
+
+  // Status alerts
+  const alerts=[];
+  if(parseFloat(last.churnRate)>=5) alerts.push({cls:'danger',msg:`🚨 Churn Rate de ${fmt(last.churnRate)}% está crítico. Meta: abaixo de 2%.`});
+  if(parseFloat(last.nrr)<100) alerts.push({cls:'danger',msg:`🚨 NRR de ${fmt(last.nrr)}% indica que a receita está contraindo.`});
+  if(parseInt(last.nps)<0) alerts.push({cls:'danger',msg:`🚨 NPS negativo (${parseInt(last.nps)}): mais detratores que promotores.`});
+  if(parseFloat(last.churnRate)<2 && parseFloat(last.nrr)>110) alerts.push({cls:'success',msg:`✅ Churn e NRR excelentes! Negócio em crescimento saudável.`});
+
+  alerts.forEach(a=>{ html+=`<div class="alert ${a.cls}">${a.msg}</div>`; });
+
+  // History table
+  html+=`<div class="divider"></div><div class="section-title">Histórico completo</div>
+  <div class="history-wrap"><table class="history-table">
+  <thead><tr>
+    <th>Mês</th><th>Churn%</th><th>Ret%</th><th>NRR%</th><th>LTV</th>
+    <th>Health</th><th>NPS</th><th>Adoção%</th><th>Expansão%</th><th>ROI%</th>
+  </tr></thead><tbody>`;
+
+  results.forEach(r=>{
+    const cb=parseFloat(r.churnRate)<2?'green':parseFloat(r.churnRate)<5?'amber':'red';
+    const nb=parseFloat(r.nrr)>110?'green':parseFloat(r.nrr)>100?'amber':'red';
+    const npb=parseInt(r.nps)>50?'green':parseInt(r.nps)>0?'amber':'red';
+    html+=`<tr>
+      <td>${r.month}</td>
+      <td><span class="badge ${cb}">${parseFloat(r.churnRate).toFixed(1)}%</span></td>
+      <td>${parseFloat(r.retentionRate).toFixed(1)}%</td>
+      <td><span class="badge ${nb}">${parseFloat(r.nrr).toFixed(1)}%</span></td>
+      <td>R$${parseInt(r.ltv).toLocaleString('pt-BR')}</td>
+      <td>${parseInt(r.healthScore)}</td>
+      <td><span class="badge ${npb}">${parseInt(r.nps)}</span></td>
+      <td>${parseFloat(r.adoption).toFixed(1)}%</td>
+      <td>${parseFloat(r.expansion).toFixed(1)}%</td>
+      <td>${parseInt(r.roi).toLocaleString('pt-BR')}%</td>
+    </tr>`;
+  });
+  html+='</tbody></table></div>';
+
+  document.getElementById('dash-content').innerHTML=html;
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+function renderCharts(results){
+  Object.values(chartInstances).forEach(c=>c.destroy());
+  chartInstances={};
+
+  const labels = results.map(r=>r.monthShort);
+
+  const chartsConfig=[
+    {id:'ch_churn',title:'Churn Rate & Retention Rate (%)',h:200,full:false,datasets:[
+      {label:'Churn Rate %',data:results.map(r=>+parseFloat(r.churnRate).toFixed(2)),borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,0.08)',tension:0.4,fill:true,borderDash:[5,3]},
+      {label:'Retention Rate %',data:results.map(r=>+parseFloat(r.retentionRate).toFixed(2)),borderColor:'#10B981',backgroundColor:'rgba(16,185,129,0.08)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_nrr',title:'NRR — Net Revenue Retention (%)',h:200,full:false,datasets:[
+      {label:'NRR %',data:results.map(r=>+parseFloat(r.nrr).toFixed(2)),borderColor:'#00B4D8',backgroundColor:'rgba(0,180,216,0.1)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_ltv',title:'LTV — Lifetime Value (R$)',h:200,full:false,datasets:[
+      {label:'LTV R$',data:results.map(r=>+parseInt(r.ltv)),borderColor:'#533483',backgroundColor:'rgba(83,52,131,0.12)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_hs',title:'Health Score',h:200,full:false,datasets:[
+      {label:'Health Score',data:results.map(r=>+parseInt(r.healthScore)),borderColor:'#F59E0B',backgroundColor:'rgba(245,158,11,0.1)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_nps',title:'NPS — Net Promoter Score',h:200,full:false,datasets:[
+      {label:'NPS',data:results.map(r=>+parseInt(r.nps)),borderColor:'#E94560',backgroundColor:'rgba(233,69,96,0.1)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_ado',title:'Adoção do Produto (%)',h:200,full:false,datasets:[
+      {label:'Adoção %',data:results.map(r=>+parseFloat(r.adoption).toFixed(2)),borderColor:'#10B981',backgroundColor:'rgba(16,185,129,0.1)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_exp',title:'Taxa de Expansão — Upsell / Cross-sell (%)',h:200,full:false,datasets:[
+      {label:'Expansão %',data:results.map(r=>+parseFloat(r.expansion).toFixed(2)),borderColor:'#00B4D8',backgroundColor:'rgba(0,180,216,0.1)',tension:0.4,fill:true}
+    ]},
+    {id:'ch_roi',title:'ROI do Cliente (%)',h:200,full:false,datasets:[
+      {label:'ROI %',data:results.map(r=>+parseInt(r.roi)),borderColor:'#F59E0B',backgroundColor:'rgba(245,158,11,0.1)',tension:0.4,fill:true}
+    ]},
+  ];
+
+  const cc = document.getElementById('charts-content');
+  cc.innerHTML='<div class="section-title">Evolução mensal — todas as métricas</div><div class="chart-grid" id="chart-grid"></div>';
+  const cg = document.getElementById('chart-grid');
+
+  chartsConfig.forEach(cfg=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'chart-card' + (cfg.full?' full':'');
+    wrap.innerHTML = `<div class="chart-title">${cfg.title}</div><div class="chart-wrap" style="height:${cfg.h}px"><canvas id="${cfg.id}"></canvas></div>`;
+    cg.appendChild(wrap);
+
+    const ctx = document.getElementById(cfg.id).getContext('2d');
+    chartInstances[cfg.id] = new Chart(ctx,{
+      type:'line',
+      data:{labels, datasets:cfg.datasets},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{display:cfg.datasets.length>1,labels:{color:'#A8B2D8',font:{size:11},boxWidth:12,padding:12}}
+        },
+        scales:{
+          x:{ticks:{color:'#64748B',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+          y:{ticks:{color:'#64748B',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}
+        }
+      }
+    });
+  });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`.tab[onclick="showTab('${t}')"]`).classList.add('active');
+  document.getElementById(`tab-${t}`).classList.add('active');
+}
+
+// ── PERSISTENCE ───────────────────────────────────────────────────────────────
+function collectData(){
+  const d={avg_ticket:gv('avg_ticket'),cac:gv('cac'),nps_total:gv('nps_total')};
+  for(let i=0;i<12;i++){
+    d[`cli_s_${i}`]=gv(`cli_s_${i}`);d[`cli_e_${i}`]=gv(`cli_e_${i}`);
+    d[`mrr_s_${i}`]=gv(`mrr_s_${i}`);d[`mrr_x_${i}`]=gv(`mrr_x_${i}`);d[`mrr_c_${i}`]=gv(`mrr_c_${i}`);
+    d[`nps_p_${i}`]=gv(`nps_p_${i}`);d[`nps_d_${i}`]=gv(`nps_d_${i}`);
+    d[`ua_${i}`]=gv(`ua_${i}`);d[`ut_${i}`]=gv(`ut_${i}`);d[`hs_${i}`]=gv(`hs_${i}`);
+  }
+  return d;
+}
+
+function saveData(){
+  try{ localStorage.setItem('csm_data', JSON.stringify(collectData())); } catch(e){}
+}
+
+function autoSave(){ saveData(); }
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem('csm_data');
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    Object.entries(d).forEach(([k,v])=>{ if(v) sv(k,v); });
+  } catch(e){}
+}
+
+function clearData(){
+  if(!confirm('Limpar todos os dados? Esta ação não pode ser desfeita.')) return;
+  document.querySelectorAll('input[type="number"]').forEach(el=>el.value='');
+  try{ localStorage.removeItem('csm_data'); } catch(e){}
+  calcData=null;
+  document.getElementById('dash-content').innerHTML='<div class="alert warn">Preencha os dados e calcule para ver o dashboard.</div>';
+  document.getElementById('charts-content').innerHTML='<div class="alert warn">Preencha os dados e calcule primeiro.</div>';
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────────────────────
+function exportCSV(){
+  if(!calcData){ alert('Calcule as métricas primeiro!'); return; }
+  const headers=['Mês','Churn Rate %','Retention Rate %','NRR %','LTV R$','LTV/CAC','Health Score','NPS','Adoção %','Expansão %','ROI %'];
+  const rows=calcData.map(r=>[
+    r.month,
+    parseFloat(r.churnRate).toFixed(2),
+    parseFloat(r.retentionRate).toFixed(2),
+    parseFloat(r.nrr).toFixed(2),
+    parseInt(r.ltv),
+    parseFloat(r.ltvCac).toFixed(2),
+    parseInt(r.healthScore),
+    parseInt(r.nps),
+    parseFloat(r.adoption).toFixed(2),
+    parseFloat(r.expansion).toFixed(2),
+    parseInt(r.roi)
+  ]);
+  const csv = '\uFEFF' + [headers,...rows].map(r=>r.join(',')).join('\n');
+  download(csv,'cs_metrics.csv','text/csv');
+}
+
+// ── EXPORT HTML ───────────────────────────────────────────────────────────────
+function exportHTML(){
+  if(!calcData){ alert('Calcule as métricas primeiro!'); return; }
+  const last=calcData[calcData.length-1];
+  const fmt=n=>parseFloat(n).toFixed(1);
+  const fmtInt=n=>parseInt(n).toLocaleString('pt-BR');
+  const now=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+
+  const kpiBlock=(label,val,sub,color)=>`
+    <div style="background:#1a1a2e;border-radius:8px;padding:1.1rem 1.25rem;border-top:2px solid ${color}">
+      <div style="font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.4rem">${label}</div>
+      <div style="font-size:26px;font-weight:700;color:#F8F9FA;font-family:monospace">${val}</div>
+      <div style="font-size:11px;color:#64748B;margin-top:0.25rem">${sub}</div>
+    </div>`;
+
+  const tableRows=calcData.map(r=>`<tr>
+    <td style="font-weight:600;color:#F8F9FA">${r.month}</td>
+    <td>${fmt(r.churnRate)}%</td><td>${fmt(r.retentionRate)}%</td>
+    <td>${fmt(r.nrr)}%</td><td>R$${fmtInt(r.ltv)}</td>
+    <td>${parseInt(r.healthScore)}</td><td>${parseInt(r.nps)}</td>
+    <td>${fmt(r.adoption)}%</td><td>${fmt(r.expansion)}%</td>
+    <td>${fmtInt(r.roi)}%</td>
+  </tr>`).join('');
+
+  const html=`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CS Metrics Report — ${now}</title>
+<style>
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0A0A0A;color:#F8F9FA;padding:2rem;max-width:960px;margin:0 auto;line-height:1.6}
+  h1{font-size:28px;color:#E94560;margin-bottom:0.2rem}
+  .sub{color:#A8B2D8;font-size:14px;margin-bottom:2.5rem}
+  h2{font-size:11px;color:#64748B;letter-spacing:1.5px;text-transform:uppercase;margin:2rem 0 1rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:2rem}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  thead th{background:#1a1a2e;padding:9px 10px;text-align:center;color:#A8B2D8;font-size:10px;letter-spacing:0.5px;text-transform:uppercase;white-space:nowrap}
+  thead th:first-child{text-align:left}
+  tbody td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:center;color:#A8B2D8;font-family:monospace}
+  tbody tr:hover td{background:rgba(255,255,255,0.02)}
+  .footer{margin-top:3rem;font-size:11px;color:#333;text-align:center;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.05)}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:1fr 1fr}}
+  @media print{body{background:#fff;color:#000}h1{color:#E94560}}
+</style></head><body>
+<h1>📊 CS Metrics Report</h1>
+<div class="sub">Gerado em ${now} &nbsp;·&nbsp; Último período: ${last.month}</div>
+
+<h2>KPIs — último período</h2>
+<div class="kpi-grid">
+  ${kpiBlock('Churn Rate',fmt(last.churnRate)+'%','meta: < 2%','#EF4444')}
+  ${kpiBlock('Retention Rate',fmt(last.retentionRate)+'%','meta: > 98%','#10B981')}
+  ${kpiBlock('NRR',fmt(last.nrr)+'%','meta: > 110%','#00B4D8')}
+  ${kpiBlock('LTV','R$'+fmtInt(last.ltv),'LTV/CAC: '+parseFloat(last.ltvCac).toFixed(1)+'x','#533483')}
+  ${kpiBlock('Health Score',parseInt(last.healthScore),'0 a 100','#F59E0B')}
+  ${kpiBlock('NPS',parseInt(last.nps),parseInt(last.nps)>50?'Excelente':parseInt(last.nps)>30?'Bom':'Atenção','#E94560')}
+  ${kpiBlock('Adoção',fmt(last.adoption)+'%','usuários ativos / total','#10B981')}
+  ${kpiBlock('Expansão',fmt(last.expansion)+'%','upsell + cross-sell','#00B4D8')}
+  ${kpiBlock('ROI do Cliente',fmtInt(last.roi)+'%','(LTV − CAC) / CAC','#F59E0B')}
+</div>
+
+<h2>Histórico mensal completo</h2>
+<table>
+  <thead><tr>
+    <th>Mês</th><th>Churn%</th><th>Ret%</th><th>NRR%</th><th>LTV</th>
+    <th>Health</th><th>NPS</th><th>Adoção%</th><th>Expansão%</th><th>ROI%</th>
+  </tr></thead>
+  <tbody>${tableRows}</tbody>
+</table>
+
+<div class="footer">CS Metrics Dashboard &nbsp;·&nbsp; ${new Date().getFullYear()}</div>
+</body></html>`;
+
+  download(html,'cs_metrics_report.html','text/html');
+}
+
+function download(content,filename,type){
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildInputs();
+loadData();
+</script>
+</body>
+</html>
